@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multilingual Text Corrector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #71a7ca 0%, #0b3c74 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #66eae3, #045a74);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .language-selector {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .lang-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+            color: #495057;
+        }
+
+        .lang-btn.active {
+            background: linear-gradient(45deg, #66eae3, #045a74);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .lang-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-label {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .text-input {
+            width: 100%;
+            min-height: 200px;
+            padding: 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 15px;
+            font-size: 16px;
+            line-height: 1.6;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            background: linear-gradient(45deg, #66eae3, #045a74);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #6c757d, #495057);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 5px 15px rgba(108, 117, 125, 0.4);
+        }
+
+        .results-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        .correction-item {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #216eb6;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .original-text {
+            color: #1668aa;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .corrected-text {
+            color: #28a745;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .error-type {
+            font-size: 14px;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .file-upload {
+            margin-bottom: 20px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            display: inline-block;
+            padding: 15px 30px;
+            background: linear-gradient(45deg, #66eae3, #045a74);
+            color: white;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .file-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(253, 126, 20, 0.4);
+        }
+
+        @media (max-width: 768px) {
+            .language-selector {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌐 Multilingual Text Corrector</h1>
+            <p>Professional email and report correction for English, Kannada, and Tamil</p>
+        </div>
+
+        <div class="main-content">
+            <div class="language-selector">
+                <button class="lang-btn active" data-lang="english">🇬🇧 English</button>
+                <button class="lang-btn" data-lang="kannada">ಕನ್ನಡ Kannada</button>
+                <button class="lang-btn" data-lang="tamil">தமிழ் Tamil</button>
+            </div>
+
+            <div class="file-upload">
+                <input type="file" id="fileInput" class="file-input" accept=".txt,.doc,.docx">
+                <label for="fileInput" class="file-label">📁 Upload Document</label>
+                <span id="fileName" style="margin-left: 15px; color: #6c757d;"></span>
+            </div>
+
+            <div class="input-section">
+                <div class="input-label">Enter your text for correction:</div>
+                <textarea 
+                    id="inputText" 
+                    class="text-input" 
+                    placeholder="Type or paste your email/report content here..."
+                ></textarea>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn" onclick="correctText()">✨ Correct Text</button>
+                <button class="btn btn-secondary" onclick="clearAll()">🗑️ Clear All</button>
+                <button class="btn btn-secondary" onclick="downloadCorrected()">💾 Download Corrected</button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing and correcting your text...</p>
+            </div>
+
+            <div id="results"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentLanguage = 'english';
+        let corrections = [];
+        let correctedText = '';
+
+        // Language selection
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentLanguage = btn.dataset.lang;
+                updatePlaceholder();
+            });
+        });
+
+        function updatePlaceholder() {
+            const input = document.getElementById('inputText');
+            const placeholders = {
+                'english': 'Type or paste your email/report content here...',
+                'kannada': 'ನಿಮ್ಮ ಇಮೇಲ್ ಅಥವಾ ವರದಿಯ ವಿಷಯವನ್ನು ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ...',
+                'tamil': 'உங்கள் மின்னஞ்சல் அல்லது அறிக்கையின் உள்ளடக்கத்தை இங்கே தட்டச்சு செய்யவும்...'
+            };
+            input.placeholder = placeholders[currentLanguage];
+        }
+
+        // File upload handling
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('fileName').textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('inputText').value = e.target.result;
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        // Language-specific correction rules
+        const correctionRules = {
+            english: {
+                // Common grammar and spelling mistakes
+                'teh': 'the',
+                'recieve': 'receive',
+                'seperate': 'separate',
+                'occured': 'occurred',
+                'neccessary': 'necessary',
+                'accomodate': 'accommodate',
+                'definately': 'definitely',
+                'thier': 'their',
+                'its a': "it's a",
+                'your welcome': "you're welcome",
+                'loose': 'lose', // context dependent
+                'effect': 'affect', // context dependent
+                'alot': 'a lot',
+                'acheive': 'achieve',
+                'beleive': 'believe',
+                'wont': "won't",
+                'cant': "can't",
+                'dont': "don't",
+                'shouldnt': "shouldn't",
+                'couldnt': "couldn't",
+                'wouldnt': "wouldn't",
+                'im': "I'm",
+                'ive': "I've",
+                'youve': "you've",
+                'theyve': "they've",
+                'weve': "we've",
+                // Professional email corrections
+                'ur': 'your',
+                'u': 'you',
+                'pls': 'please',
+                'thx': 'thanks',
+                'asap': 'as soon as possible',
+                'fyi': 'for your information',
+                'btw': 'by the way',
+                // Grammar patterns
+                'should of': 'should have',
+                'could of': 'could have',
+                'would of': 'would have',
+                'there is many': 'there are many',
+                'there is few': 'there are few'
+            },
+            kannada: {
+                // Common Kannada mistakes (transliteration and common errors)
+                'ವಿದ್ಯಾರ್ಥಿ': 'ವಿದ್ಯಾರ್ಥಿ', // student (correct)
+                'ಅವ್ರು': 'ಅವರು', // they/he/she (respectful)
+                'ಮಾಡ್ಬೇಕು': 'ಮಾಡಬೇಕು', // should do
+                'ಬರ್ತೀನಿ': 'ಬರುತ್ತೇನೆ', // I will come
+                'ಹೋಗ್ತೀನಿ': 'ಹೋಗುತ್ತೇನೆ', // I will go
+                'ಮಾಡ್ತೀನಿ': 'ಮಾಡುತ್ತೇನೆ', // I will do
+                'ಕೊಡ್ತೀನಿ': 'ಕೊಡುತ್ತೇನೆ', // I will give
+                'ತೀಗೊಳ್ತೀನಿ': 'ತೆಗೆದುಕೊಳ್ಳುತ್ತೇನೆ', // I will take
+                'ಇರ್ತೀನಿ': 'ಇರುತ್ತೇನೆ', // I will be
+                'ಬೇಕು': 'ಬೇಕು', // need (correct)
+                'ಅಗ್ಲಿ': 'ಅಲ್ಲಿ', // there
+                'ಇಗ್ಲಿ': 'ಇಲ್ಲಿ', // here
+                'ಯಾವಾಗ್ಲೂ': 'ಯಾವಾಗಲೂ', // always
+                'ಸುಮಾರ್': 'ಸುಮಾರು', // approximately
+            },
+            tamil: {
+                // Common Tamil mistakes
+                'வரேன்': 'வருகிறேன்', // I am coming
+                'போறேன்': 'போகிறேன்', // I am going
+                'செய்றேன்': 'செய்கிறேன்', // I am doing
+                'வந்துட்டேன்': 'வந்துவிட்டேன்', // I have come
+                'போய்ட்டேன்': 'போய்விட்டேன்', // I have gone
+                'செஞ்சேன்': 'செய்தேன்', // I did
+                'இருக்கேன்': 'இருக்கிறேன்', // I am there
+                'வரலாம்': 'வரலாம்', // can come (correct)
+                'போகலாம்': 'போகலாம்', // can go (correct)
+                'இருக்கு': 'இருக்கிறது', // it is there
+                'வருது': 'வருகிறது', // it is coming
+                'போகுது': 'போகிறது', // it is going
+                'பன்னிட்டேன்': 'செய்துவிட்டேன்', // I have done
+                'சொன்னேன்': 'சொன்னேன்', // I said (correct)
+                'கேட்டேன்': 'கேட்டேன்', // I heard/asked (correct)
+            }
+        };
+
+        // Punctuation and formatting rules
+        const punctuationRules = {
+            // Multiple spaces to single space
+            '\\s+': ' ',
+            // Missing space after punctuation
+            '([.!?])([A-Za-z])': '$1 $2',
+            // Missing space after comma
+            ',([A-Za-z])': ', $1',
+            // Multiple punctuation
+            '\\.+': '.',
+            '\\!+': '!',
+            '\\?+': '?',
+            // Capitalize first letter of sentences
+            '(^|[.!?]\\s+)([a-z])': '$1$2'
+        };
+
+        function correctText() {
+            const inputText = document.getElementById('inputText').value.trim();
+            if (!inputText) {
+                alert('Please enter some text to correct!');
+                return;
+            }
+
+            showLoading(true);
+            
+            setTimeout(() => {
+                corrections = [];
+                let text = inputText;
+                const rules = correctionRules[currentLanguage];
+
+                // Apply language-specific corrections
+                for (const [wrong, correct] of Object.entries(rules)) {
+                    const regex = new RegExp(`\\b${wrong}\\b`, 'gi');
+                    if (regex.test(text)) {
+                        corrections.push({
+                            original: wrong,
+                            corrected: correct,
+                            type: getErrorType(wrong, correct)
+                        });
+                        text = text.replace(regex, correct);
+                    }
+                }
+
+                // Apply punctuation rules
+                for (const [pattern, replacement] of Object.entries(punctuationRules)) {
+                    const regex = new RegExp(pattern, 'g');
+                    if (regex.test(text) && text !== text.replace(regex, replacement)) {
+                        corrections.push({
+                            original: 'Punctuation/spacing issue',
+                            corrected: 'Fixed formatting',
+                            type: 'Formatting'
+                        });
+                        text = text.replace(regex, replacement);
+                    }
+                }
+
+                // Capitalize sentences properly
+                text = text.replace(/(^|[.!?]\s+)([a-z])/g, (match, p1, p2) => p1 + p2.toUpperCase());
+
+                correctedText = text.trim();
+                showResults();
+                showLoading(false);
+            }, 1500);
+        }
+
+        function getErrorType(original, corrected) {
+            const types = {
+                'spelling': ['teh', 'recieve', 'seperate', 'occured', 'neccessary', 'accomodate', 'definately', 'acheive', 'beleive', 'alot'],
+                'grammar': ['should of', 'could of', 'would of', 'its a', 'your welcome', 'there is many'],
+                'contraction': ['wont', 'cant', 'dont', 'shouldnt', 'couldnt', 'wouldnt', 'im', 'ive', 'youve'],
+                'informal': ['ur', 'u', 'pls', 'thx', 'asap', 'fyi', 'btw']
+            };
+
+            for (const [type, words] of Object.entries(types)) {
+                if (words.includes(original.toLowerCase())) {
+                    return type.charAt(0).toUpperCase() + type.slice(1);
+                }
+            }
+            return 'Language-specific correction';
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+
+        function showResults() {
+            const resultsDiv = document.getElementById('results');
+            
+            if (corrections.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="results-section">
+                        <h3 style="color: #28a745; text-align: center; margin-bottom: 20px;">✅ Great job! No corrections needed.</h3>
+                        <div style="background: white; padding: 20px; border-radius: 10px;">
+                            <strong>Your text appears to be well-written!</strong>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `
+                <div class="results-section">
+                    <h3 style="margin-bottom: 20px; color: #333;">📝 Correction Results</h3>
+                    
+                    <div class="stats">
+                        <div class="stat-card">
+                            <div class="stat-number">${corrections.length}</div>
+                            <div class="stat-label">Corrections Made</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${currentLanguage.charAt(0).toUpperCase() + currentLanguage.slice(1)}</div>
+                            <div class="stat-label">Language Detected</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${document.getElementById('inputText').value.split(' ').length}</div>
+                            <div class="stat-label">Total Words</div>
+                        </div>
+                    </div>
+
+                    <h4 style="margin-bottom: 15px;">Corrections Made:</h4>
+            `;
+
+            corrections.forEach(correction => {
+                html += `
+                    <div class="correction-item">
+                        <div class="original-text">❌ Original: ${correction.original}</div>
+                        <div class="corrected-text">✅ Corrected: ${correction.corrected}</div>
+                        <div class="error-type">Type: ${correction.type}</div>
+                    </div>
+                `;
+            });
+
+            html += `
+                <h4 style="margin: 25px 0 15px 0;">Corrected Text:</h4>
+                <div style="background: white; padding: 20px; border-radius: 10px; border: 2px solid #28a745;">
+                    <p style="line-height: 1.6; white-space: pre-wrap;">${correctedText}</p>
+                </div>
+            </div>
+            `;
+
+            resultsDiv.innerHTML = html;
+        }
+
+        function clearAll() {
+            document.getElementById('inputText').value = '';
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('fileName').textContent = '';
+            document.getElementById('fileInput').value = '';
+            corrections = [];
+            correctedText = '';
+        }
+
+        function downloadCorrected() {
+            if (!correctedText) {
+                alert('Please correct some text first!');
+                return;
+            }
+
+            const blob = new Blob([correctedText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `corrected_text_${currentLanguage}_${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function loadSample() {
+            const samples = {
+                english: `Subject: Project Update Meeting
+
+Dear Team,
+
+I hope your doing well. I wanted to seperate the issues and recieve your feedback on the following:
+
+1. Project timeline
+2. Budget allocation  
+3. Resource requirements
+
+Its neccessary that we accomodate all stakeholders in this discussion. 
+
+Please let me no if this works for you. I cant wait to here back from you.
+
+Best regards,
+Project Manager`,
+                kannada: `ವಿಷಯ: ಯೋಜನೆಯ ನವೀಕರಣ ಸಭೆ
+
+ಪ್ರಿಯ ತಂಡ,
+
+ನಮಸ್ಕಾರ, ನಾನು ಬರ್ತೀನಿ ಮತ್ತು ನಿಮ್ಮ ಜೊತೆ ಮಾತನಾಡ್ತೀನಿ. 
+
+ಇದು ಬಹಳ ಮಹತ್ವದ ವಿಷಯ ಅಗಿದೆ:
+- ಯೋಜನೆಯ ಸಮಯಸೀಮೆ
+- ಬಜೆಟ್ ವಿಭಾಗ
+
+ದಯವಿಟ್ಟು ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ಕೊಡ್ತೀರಾ?
+
+ಧನ್ಯವಾದಗಳು,
+ಯೋಜನೆ ನಿರ್ವಾಹಕ`,
+                tamil: `பொருள்: திட்ட புதுப்பிப்பு கூட்டம்
+
+அன்புள்ள குழு,
+
+வணக்கம், நான் வரேன் மற்றும் உங்களுடன் பேசுவேன்.
+
+இது மிகவும் முக்கியமான விஷயங்கள்:
+- திட்ட காலக்கெடு  
+- பட்ஜெட் ஒதுக்கீடு
+
+தயவுசெய்து உங்கள் கருத்தை சொல்றீங்களா?
+
+நன்றி,
+திட்ட மேலாளர்`
+            };
+            
+            document.getElementById('inputText').value = samples[currentLanguage];
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const actionButtons = document.querySelector('.action-buttons');
+            const sampleBtn = document.createElement('button');
+            sampleBtn.className = 'btn btn-secondary';
+            sampleBtn.onclick = loadSample;
+            sampleBtn.innerHTML = '📖 Load Sample';
+            actionButtons.appendChild(sampleBtn);
+        });
+    </script>
+</body>
+</html>
